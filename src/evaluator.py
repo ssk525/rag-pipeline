@@ -5,6 +5,7 @@ Publishes results as a table for the README.
 """
 
 import json
+import math
 import os
 import time
 from typing import List, Dict, Optional
@@ -36,6 +37,12 @@ def save_eval_set(questions: List[EvalQuestion], filepath: str):
     with open(filepath, "w") as f:
         json.dump(data, f, indent=2)
     print(f"  💾 Saved {len(questions)} eval questions to {filepath}")
+
+
+def _mean(scores) -> float:
+    """Average of the per-question scores. Ragas marks a question it could not score as NaN."""
+    valid = [s for s in scores if s is not None and not math.isnan(s)]
+    return round(sum(valid) / len(valid), 4) if valid else 0.0
 
 
 def run_ragas_evaluation(
@@ -85,10 +92,10 @@ def run_ragas_evaluation(
 
         return {
             "aggregate": {
-                "faithfulness": round(result["faithfulness"], 4),
-                "answer_relevancy": round(result["answer_relevancy"], 4),
-                "context_precision": round(result["context_precision"], 4),
-                "context_recall": round(result["context_recall"], 4),
+                "faithfulness": _mean(result["faithfulness"]),
+                "answer_relevancy": _mean(result["answer_relevancy"]),
+                "context_precision": _mean(result["context_precision"]),
+                "context_recall": _mean(result["context_recall"]),
             },
             "per_question": result.to_pandas().to_dict("records")
             if hasattr(result, "to_pandas") else [],
