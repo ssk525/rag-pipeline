@@ -1,6 +1,6 @@
 # 🔍 Production-Grade RAG Pipeline
 
-> A retrieval-augmented generation system with semantic chunking, hybrid search (BM25 + vector), Cohere reranking, and inline citations — **evaluated on a 25-question test set using Ragas.**
+> A retrieval-augmented generation system with semantic chunking, hybrid search (BM25 + vector), Cohere reranking, and inline citations — **BM25 retrieval measured on a 25-question test set.**
 
 ![Python](https://img.shields.io/badge/Python-3.10+-blue)
 ![LangChain](https://img.shields.io/badge/LangChain-0.3-green)
@@ -19,9 +19,9 @@ Not a chatbot demo. A **production-grade retrieval system** that:
 - ✅ Answers questions **only from retrieved context** (refuses when unsure)
 - ✅ Provides **inline citations** with source file and page number
 - ✅ Uses **hybrid search** (BM25 keyword + vector semantic) for better recall
-- ✅ Applies **Cohere Rerank** for precision (20-30% improvement over raw retrieval)
+- ✅ Applies optional **Cohere Rerank** to reorder the top candidates
 - ✅ Compares **semantic vs fixed-size chunking** with documented tradeoffs
-- ✅ **Evaluated rigorously** with Ragas (faithfulness, relevancy, precision, recall)
+- ✅ Includes a **Ragas runner** (faithfulness, relevancy, precision, recall); scores need an LLM key and are not published yet
 
 ---
 
@@ -81,7 +81,7 @@ Not a chatbot demo. A **production-grade retrieval system** that:
 
 ## 📊 Evaluation Results
 
-Evaluated on a **25-question test set** with ground-truth answers using [Ragas](https://github.com/explodinggradients/ragas):
+A **25-question test set** with ground-truth answers is included for [Ragas](https://github.com/explodinggradients/ragas):
 
 | Metric | Score |
 |--------|-------|
@@ -185,13 +185,13 @@ rag-pipeline/
 ## 🏗️ Technical Decisions & Tradeoffs
 
 ### Why Hybrid Search?
-Vector search alone misses exact keyword matches. Adding BM25 improved recall by ~20% on our eval set. RRF fusion is simple and effective — no tuning needed.
+Vector search alone misses exact keyword matches. BM25 covers names, codes and rare terms. RRF merges the two lists by rank, so their scores never need to be put on one scale. The gain has not been measured on this small corpus.
 
 ### Why Cohere Reranker?
-Initial retrieval returns ~20 candidates. The reranker (cross-encoder) re-scores with joint query-document attention, improving precision@5 significantly. Added ~200ms latency — acceptable for the quality gain.
+Initial retrieval returns ~20 candidates. The reranker (cross-encoder) re-scores them with joint query-document attention. It is optional, adds a network call, and falls back to the RRF order if the call fails.
 
 ### Why Semantic Chunking?
-Fixed-size chunking at 500 tokens split paragraphs mid-sentence, reducing retrieval quality. Semantic chunking preserves paragraph boundaries, producing coherent chunks that embed better.
+Fixed-size chunking can split a paragraph mid-sentence. Semantic chunking keeps paragraphs whole, so each passage reads on its own. On this corpus the two score almost the same (MRR 0.950 and 0.948).
 
 ### Why Gemini / Ollama?
 Gemini free tier works well for embeddings and generation. **Ollama** (`USE_OLLAMA=1`) lets you run answers locally for free with no API limits. Easy to swap LLMs via LangChain.
@@ -271,6 +271,6 @@ MIT
 ## 👤 Author
 
 **Saswat Suvam Kumar**
-- [LinkedIn](https://linkedin.com/in/saswatsuvamkumar)
-- [LeetCode](https://leetcode.com/u/vision7111)
+- [LinkedIn](https://www.linkedin.com/in/saswat-suvam-kumar-8b3581208)
+- [LeetCode](https://leetcode.com/u/ssk525/)
 - M.Tech (R), Signal & Image Processing — NIT Rourkela
